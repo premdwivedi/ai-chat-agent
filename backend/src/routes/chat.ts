@@ -1,13 +1,14 @@
 import { Router, Request, Response } from 'express';
-import { ConversationRepository, MessageRepository } from '../db/repositories';
 import { LLMService } from '../services/llmService';
-import { Database } from '../db/database';
 import { validateChatMessage, handleValidationErrors } from '../middleware/validation';
+import {
+  createConversation,
+  getConversation,
+  addMessage,
+} from '../repositories/conversationRepo';
 
-export function createChatRouter(db: Database, llmService: LLMService): Router {
+export function createChatRouter(llmService: LLMService): Router {
   const router = Router();
-  const conversationRepo = new ConversationRepository(db);
-  const messageRepo = new MessageRepository(db);
 
   router.post(
     '/message',
@@ -26,24 +27,22 @@ export function createChatRouter(db: Database, llmService: LLMService): Router {
         let conversationId = sessionId;
 
         if (!conversationId) {
-          const conversation = await conversationRepo.create();
-          conversationId = conversation.id;
+          conversationId = await createConversation();
         } else {
-          const conversation = await conversationRepo.findById(conversationId);
+          const conversation = await getConversation(conversationId);
           if (!conversation) {
             return res.status(404).json({ error: 'Conversation not found' });
           }
         }
 
-        await messageRepo.create(conversationId, 'user', messageToProcess);
+        await addMessage(conversationId, 'user', messageToProcess);
 
-        const history = await messageRepo.findByConversationId(conversationId);
+        const conversation = await getConversation(conversationId);
+        const history = conversation?.messages || [];
 
         const aiReply = await llmService.generateReply(messageToProcess, history);
 
-        await messageRepo.create(conversationId, 'ai', aiReply);
-
-        await conversationRepo.updateTimestamp(conversationId);
+        await addMessage(conversationId, 'assistant', aiReply);
 
         res.json({
           reply: aiReply,
@@ -64,19 +63,17 @@ export function createChatRouter(db: Database, llmService: LLMService): Router {
     try {
       const { sessionId } = req.params;
 
-      const conversation = await conversationRepo.findById(sessionId);
+      const conversation = await getConversation(sessionId);
       if (!conversation) {
         return res.status(404).json({ error: 'Conversation not found' });
       }
 
-      const messages = await messageRepo.findByConversationId(sessionId);
-
       res.json({
         sessionId,
-        messages: messages.map((msg) => ({
-          sender: msg.sender,
-          text: msg.text,
-          timestamp: msg.timestamp,
+        messages: conversation.messages.map((msg: any) => ({
+          sender: msg.role,
+          text: msg.content,
+          timestamp: conversation.updatedAt,
         })),
       });
     } catch (error: any) {

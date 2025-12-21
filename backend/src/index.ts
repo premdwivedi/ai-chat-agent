@@ -2,11 +2,9 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 
-import { createDatabase } from './db/database';
 import { LLMService } from './services/llmService';
 import { createChatRouter } from './routes/chat';
 import { errorHandler, notFoundHandler } from './middleware/validation';
-import { runMigrations } from './db/migrate';
 
 dotenv.config();
 
@@ -15,12 +13,6 @@ dotenv.config();
  * Default to 8080 for local safety.
  */
 const PORT = Number(process.env.PORT) || 8080;
-
-/**
- * Cloud Run filesystem is ephemeral.
- * Use in-memory DB unless explicitly overridden.
- */
-const DB_PATH = process.env.DB_PATH || ':memory:';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
@@ -55,12 +47,6 @@ app.listen(PORT, '0.0.0.0', () => {
       return;
     }
 
-    console.log('▶ Running migrations...');
-    await runMigrations();
-
-    console.log('▶ Creating database...');
-    const db = createDatabase(DB_PATH);
-
     console.log('▶ Initializing Gemini LLM...');
     const llmService = new LLMService({
       apiKey: GEMINI_API_KEY,
@@ -69,14 +55,13 @@ app.listen(PORT, '0.0.0.0', () => {
     });
 
     console.log('▶ Registering routes...');
-    app.use('/chat', createChatRouter(db, llmService));
+    app.use('/chat', createChatRouter(llmService));
 
     app.use(notFoundHandler);
     app.use(errorHandler);
 
     process.on('SIGINT', async () => {
       console.log('🛑 Shutting down gracefully...');
-      await db.close();
       process.exit(0);
     });
 
