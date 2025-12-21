@@ -2,23 +2,29 @@
 FROM node:20-alpine AS builder
 WORKDIR /app
 
-# Install deps
 COPY package.json package-lock.json* ./
 RUN npm install
 
-# Copy source
-COPY tsconfig.json ./tsconfig.json
+COPY tsconfig.json ./
 COPY public ./public
 COPY src ./src
 
-# Build-time API URL (CRA reads env at build)
-ARG REACT_APP_API_URL=http://localhost:3001
+ARG REACT_APP_API_URL
 ENV REACT_APP_API_URL=$REACT_APP_API_URL
 
 RUN npm run build
 
-# --- Static server ---
-FROM nginx:alpine AS runner
-COPY --from=builder /app/build /usr/share/nginx/html
-EXPOSE 80
+# --- Runtime ---
+FROM nginx:alpine
+WORKDIR /usr/share/nginx/html
+
+COPY --from=builder /app/build .
+
+# Cloud Run requirement
+ENV PORT=8080
+EXPOSE 8080
+
+# Make nginx listen on 8080
+RUN sed -i 's/listen\s\+80;/listen 8080;/' /etc/nginx/conf.d/default.conf
+
 CMD ["nginx", "-g", "daemon off;"]
