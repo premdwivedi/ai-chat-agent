@@ -9,8 +9,8 @@ import { runMigrations } from './db/migrate';
 
 dotenv.config();
 
-const PORT = process.env.PORT || 3001;
-const DB_PATH = process.env.DB_PATH || './data/chat.db';
+const PORT = Number(process.env.PORT) || 8080;
+const DB_PATH = process.env.DB_PATH || ':memory:';
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 if (!GEMINI_API_KEY) {
@@ -44,7 +44,10 @@ async function startServer() {
     app.use(notFoundHandler);
     app.use(errorHandler);
 
-    app.listen(PORT, () => {});
+    app.listen(PORT, '0.0.0.0', () => {
+    console.log(`🚀 Server running on port ${PORT}`);
+    });
+
 
     process.on('SIGINT', async () => {
       await db.close();
