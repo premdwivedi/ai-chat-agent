@@ -87,6 +87,63 @@ cd "e:/New folder/ai-agent/frontend"
 npm start
 ```
 
+## Docker (Local)
+
+Build and run both services with Docker Compose:
+
+```
+cd "e:/New folder/ai-agent"
+docker compose up --build
+```
+
+Backend: http://localhost:3001
+Frontend: http://localhost:3000
+
+Environment setup:
+Copy [backend/.env.example](backend/.env.example) to [backend/.env](backend/.env) and set `GEMINI_API_KEY`.
+`REACT_APP_API_URL` is baked at build time for CRA. Compose builds the frontend with `http://localhost:3001` by default; change via `args.REACT_APP_API_URL` in [docker-compose.yml](docker-compose.yml).
+
+Data persistence:
+SQLite file is stored at `/app/data/chat.db` inside the backend container and mounted to a Docker volume (`backend_data`).
+
+## Free Deployment
+
+### Recommended (simple + free)
+Backend: Render (Free Web Service)
+Frontend: Vercel (Free)
+
+Steps:
+1. Push this repo to GitHub (private recommended).
+2. Backend on Render:
+	- Create a new Web Service from your repo’s `backend/` folder.
+	- Build: `npm install && npm run build`
+	- Start: `node dist/index.js`
+	- Environment: add `GEMINI_API_KEY` (do NOT commit secrets), `PORT=3001`, `NODE_ENV=production`, `DB_PATH=./data/chat.db`.
+	- Note: Free plan storage is ephemeral; for persistent SQLite, prefer Railway.
+3. Frontend on Vercel:
+	- Import the repo, set root to `frontend/`.
+	- Environment variable: `REACT_APP_API_URL` pointing to your backend URL.
+	- Build: `npm run build` (CRA default).
+
+### Alternative (Docker-first)
+Backend: Fly.io using the Dockerfile in [backend/Dockerfile](backend/Dockerfile)
+Frontend: Render or Vercel
+
+Fly.io quick start:
+```
+flyctl apps create your-backend-app
+flyctl deploy --dockerfile backend/Dockerfile
+flyctl secrets set GEMINI_API_KEY=your_key_here PORT=3001 NODE_ENV=production DB_PATH=/app/data/chat.db
+```
+Note: Configure a volume for SQLite if you need persistent data.
+
+### Persistent DB on Free Tier
+Railway is a good option to host the backend with a persistent volume on the free tier. Configure environment variables there and point the frontend’s `REACT_APP_API_URL` to the Railway service URL.
+
+## Security
+The Gemini API key must never be committed. Use [backend/.env](backend/.env) locally and platform secrets in production.
+If the key was exposed, rotate it in the Google AI Studio/Console immediately, then update your environment.
+
 ## API
 
 POST /chat/message

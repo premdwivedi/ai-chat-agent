@@ -1,0 +1,25 @@
+version: "3.8"
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - PORT=3001
+      - NODE_ENV=production
+      - DB_PATH=/app/data/chat.db
+    volumes:
+      - backend_data:/app/data
+    ports:
+      - "3001:3001"
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        REACT_APP_API_URL: http://localhost:3001
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+volumes:
+  backend_data:
