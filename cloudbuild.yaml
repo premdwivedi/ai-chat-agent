@@ -25,6 +25,20 @@ steps:
 
 
 # ---------------- FRONTEND ----------------
+- name: gcr.io/cloud-builders/docker
+  args:
+    - build
+    - -t
+    - asia-south1-docker.pkg.dev/$PROJECT_ID/app/frontend:latest
+    - --build-arg
+    - REACT_APP_API_URL=https://ai-chat-backend-518176965480.asia-south1.run.app
+    - frontend
+
+- name: gcr.io/cloud-builders/docker
+  args:
+    - push
+    - asia-south1-docker.pkg.dev/$PROJECT_ID/app/frontend:latest
+
 - name: gcr.io/google.com/cloudsdktool/cloud-sdk
   entrypoint: gcloud
   args:
@@ -34,25 +48,6 @@ steps:
     - --image=asia-south1-docker.pkg.dev/$PROJECT_ID/app/frontend:latest
     - --region=asia-south1
     - --platform=managed
-    - --allow-unauthenticated
-
-
-- name: gcr.io/cloud-builders/docker
-  args:
-    - push
-    - asia-south1-docker.pkg.dev/$PROJECT_ID/app/frontend
-
-- name: gcr.io/google.com/cloudsdktool/cloud-sdk
-  args:
-    - run
-    - deploy
-    - ai-chat-frontend
-    - --image
-    - asia-south1-docker.pkg.dev/$PROJECT_ID/app/frontend
-    - --region
-    - asia-south1
-    - --platform
-    - managed
     - --allow-unauthenticated
 
 options:
