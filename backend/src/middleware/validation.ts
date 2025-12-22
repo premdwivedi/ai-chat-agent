@@ -15,8 +15,8 @@ export const validateChatMessage = [
     .trim()
     .isString()
     .withMessage('Session ID must be a string')
-    .isUUID()
-    .withMessage('Session ID must be a valid UUID'),
+    .isLength({ min: 1, max: 255 })
+    .withMessage('Session ID must be between 1 and 255 characters'),
 ];
 
 export const handleValidationErrors = (
