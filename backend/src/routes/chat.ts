@@ -39,7 +39,12 @@ export function createChatRouter(llmService: LLMService): Router {
         await addMessage(conversationId, 'user', messageToProcess);
 
         const conversation: Conversation | null = await getConversation(conversationId);
-        const history = conversation?.messages || [];
+        
+        // Map Firestore messages to format expected by LLMService
+        const history = (conversation?.messages || []).map((msg) => ({
+          text: msg.content,
+          sender: msg.role === 'user' ? 'customer' : 'support',
+        }));
 
         const aiReply = await llmService.generateReply(messageToProcess, history);
 
