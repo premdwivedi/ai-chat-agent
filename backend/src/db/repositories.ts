@@ -41,6 +41,13 @@ export class ConversationRepository {
     );
   }
 
+  async findAll(): Promise<Conversation[]> {
+    return this.db.all<Conversation>(
+      'SELECT * FROM conversations ORDER BY updated_at DESC LIMIT 50',
+      []
+    );
+  }
+
   async updateTimestamp(id: string): Promise<void> {
     const now = new Date().toISOString();
     await this.db.run(

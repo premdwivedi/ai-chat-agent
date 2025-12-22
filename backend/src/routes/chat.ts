@@ -46,9 +46,12 @@ export function createChatRouter(llmService: LLMService): Router {
 
         await repo.addMessage(conversationId, 'assistant', aiReply);
 
+        const updatedConversation = await repo.getConversation(conversationId);
+
         res.json({
           reply: aiReply,
           sessionId: conversationId,
+          chatName: updatedConversation?.name,
           ...(validation.truncated && {
             warning: validation.error,
           }),
@@ -73,16 +76,37 @@ export function createChatRouter(llmService: LLMService): Router {
 
       res.json({
         sessionId,
+        chatName: conversation.name,
         messages: conversation.messages.map((msg) => ({
-          sender: msg.role,
+          sender: msg.role === 'user' ? 'user' : 'ai',
           text: msg.content,
-          timestamp: conversation.updatedAt,
+          timestamp: msg.timestamp ? new Date(msg.timestamp.toMillis()).toISOString() : new Date().toISOString(),
         })),
       });
     } catch (error: any) {
       console.error('❌ History error:', error);
       res.status(500).json({
         error: 'Failed to retrieve conversation history',
+      });
+    }
+  });
+
+  router.get('/list', async (req: Request, res: Response) => {
+    try {
+      const conversations = await repo.listConversations();
+
+      const result = conversations.map((conv) => ({
+        id: conv.id,
+        name: conv.name || 'Chat',
+        createdAt: conv.createdAt.toMillis?.() || new Date().getTime(),
+        updatedAt: conv.updatedAt.toMillis?.() || new Date().getTime(),
+      }));
+
+      res.json({ conversations: result });
+    } catch (error: any) {
+      console.error('❌ List error:', error);
+      res.status(500).json({
+        error: 'Failed to retrieve conversations',
       });
     }
   });

@@ -40,3 +40,18 @@ export async function addMessage(
   await messageRepo.create(conversationId, role === 'user' ? 'user' : 'ai', content);
   await conversationRepo.updateTimestamp(conversationId);
 }
+
+export async function listConversations(): Promise<Array<{ id: string; name?: string; createdAt: Timestamp; updatedAt: Timestamp }>> {
+  // For SQLite, list recent conversations sorted by updatedAt
+  const allConversations = await conversationRepo.findAll();
+  const now = Timestamp.now();
+  
+  return allConversations
+    .map((conv) => ({
+      id: String(conv.id),
+      name: `Conversation ${conv.id}`,
+      createdAt: now,
+      updatedAt: now,
+    }))
+    .slice(0, 50);
+}

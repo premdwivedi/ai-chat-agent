@@ -7,12 +7,25 @@ export interface Message {
 export interface ChatResponse {
   reply: string;
   sessionId: string;
+  chatName?: string;
   warning?: string;
 }
 
 export interface HistoryResponse {
   sessionId: string;
+  chatName?: string;
   messages: Message[];
+}
+
+export interface ConversationItem {
+  id: string;
+  name: string;
+  createdAt: any;
+  messageCount: number;
+}
+
+export interface ConversationListResponse {
+  conversations: ConversationItem[];
 }
 
 const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
@@ -32,7 +45,9 @@ export class ChatAPI {
       throw new Error(error.error || 'Failed to send message');
     }
 
-    return response.json();
+    // Ensure we wait for the complete response
+    const data = await response.json();
+    return data;
   }
 
   static async getHistory(sessionId: string): Promise<HistoryResponse> {
@@ -41,6 +56,17 @@ export class ChatAPI {
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.error || 'Failed to fetch history');
+    }
+
+    return response.json();
+  }
+
+  static async listConversations(): Promise<ConversationListResponse> {
+    const response = await fetch(`${API_URL}/chat/list`);
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Failed to fetch conversations');
     }
 
     return response.json();
