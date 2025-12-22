@@ -25,7 +25,10 @@ export class LLMService {
 
     this.genAI = new GoogleGenerativeAI(config.apiKey);
     this.model = this.genAI.getGenerativeModel({
-      model: config.model || 'gemini-2.5-flash',
+      model: config.model || 'gemini-2.5-pro',
+      generationConfig: {
+        maxOutputTokens: config.maxTokens || 500,
+      },
     });
     this.maxTokens = config.maxTokens || 500;
   }
@@ -35,18 +38,9 @@ export class LLMService {
     conversationHistory: ChatMessage[]
   ): Promise<string> {
     try {
-      const systemPrompt = this.buildSystemPrompt();
-      const historyContext = this.buildHistoryContext(conversationHistory);
-      
-      const fullPrompt = `${systemPrompt}
+      const contents = this.buildContents(userMessage, conversationHistory);
 
-${historyContext}
-
-Customer: ${userMessage}
-
-Support Agent:`;
-
-      const result = await this.model.generateContent(fullPrompt);
+      const result = await this.model.generateContent({ contents });
       const response = await result.response;
       const text = response.text();
 
@@ -71,34 +65,26 @@ Support Agent:`;
     }
   }
 
-  private buildSystemPrompt(): string {
-    return `You are a helpful and professional customer support agent for an e-commerce store. Your role is to:
-- Answer customer questions clearly and concisely
-- Be polite, friendly, and professional at all times
-- Provide accurate information based on the store policies below
-- If you don't know something, admit it and offer to connect them with human support
-- Keep responses brief but complete (2-4 sentences unless more detail is needed)
+  private buildContents(latestMessage: string, history: ChatMessage[]) {
+    const systemPrompt = `You are a helpful and professional customer support agent for an e-commerce store. Keep answers concise (2-4 sentences). If unsure, say so and offer human support. Use this store info:\n\n${STORE_FAQ}`;
 
-Here is the store information you should use to answer questions:
+    const recent = history.slice(-this.maxHistoryMessages);
 
-${STORE_FAQ}
+    const historyParts = recent.map((h) => ({
+      role: h.sender === 'user' || h.sender === 'customer' ? 'user' : 'model',
+      parts: [{ text: h.text }],
+    }));
 
-Previous conversation:`;
-  }
+    const userTurn = {
+      role: 'user',
+      parts: [{ text: latestMessage }],
+    };
 
-  private buildHistoryContext(history: ChatMessage[]): string {
-    const recentHistory = history.slice(-this.maxHistoryMessages);
-    
-    if (recentHistory.length === 0) {
-      return '(This is the start of the conversation)';
-    }
-
-    return recentHistory
-      .map((msg) => {
-        const label = msg.sender === 'user' || msg.sender === 'customer' ? 'Customer' : 'Support Agent';
-        return `${label}: ${msg.text}`;
-      })
-      .join('\n');
+    return [
+      { role: 'user', parts: [{ text: systemPrompt }] },
+      ...historyParts,
+      userTurn,
+    ];
   }
 
   static validateMessage(message: string): { valid: boolean; error?: string; truncated?: string } {

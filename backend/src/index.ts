@@ -51,7 +51,7 @@ app.listen(PORT, '0.0.0.0', () => {
     console.log('▶ Initializing Gemini LLM...');
     const llmService = new LLMService({
       apiKey: GEMINI_API_KEY,
-      model: 'gemini-2.5-flash',
+      model: process.env.GEMINI_MODEL || 'gemini-2.5-pro',
       maxTokens: 500,
     });
 
