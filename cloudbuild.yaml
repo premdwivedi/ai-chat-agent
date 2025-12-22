@@ -22,7 +22,6 @@ steps:
     - --region=asia-south1
     - --platform=managed
     - --allow-unauthenticated
-    - --set-secrets=GEMINI_API_KEY=gemini-api-key:latest
 
 
 # ---------------- FRONTEND ----------------
