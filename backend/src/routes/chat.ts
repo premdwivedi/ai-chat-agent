@@ -1,15 +1,11 @@
 import { Router, Request, Response } from 'express';
 import { LLMService } from '../services/llmService';
 import { validateChatMessage, handleValidationErrors } from '../middleware/validation';
-import {
-  createConversation,
-  getConversation,
-  addMessage,
-  type Conversation,
-} from '../repositories/conversationRepo';
+import { createConversationRepo } from '../repositories/conversationRepo.factory';
 
 export function createChatRouter(llmService: LLMService): Router {
   const router = Router();
+  const repo = createConversationRepo();
 
   router.post(
     '/message',
@@ -28,17 +24,17 @@ export function createChatRouter(llmService: LLMService): Router {
         let conversationId = sessionId;
 
         if (!conversationId) {
-          conversationId = await createConversation();
+          conversationId = await repo.createConversation();
         } else {
-          const conversation = await getConversation(conversationId);
+          const conversation = await repo.getConversation(conversationId);
           if (!conversation) {
             return res.status(404).json({ error: 'Conversation not found' });
           }
         }
 
-        await addMessage(conversationId, 'user', messageToProcess);
+        await repo.addMessage(conversationId, 'user', messageToProcess);
 
-        const conversation: Conversation | null = await getConversation(conversationId);
+        const conversation = await repo.getConversation(conversationId);
         
         // Map Firestore messages to format expected by LLMService
         const history = (conversation?.messages || []).map((msg) => ({
@@ -48,7 +44,7 @@ export function createChatRouter(llmService: LLMService): Router {
 
         const aiReply = await llmService.generateReply(messageToProcess, history);
 
-        await addMessage(conversationId, 'assistant', aiReply);
+        await repo.addMessage(conversationId, 'assistant', aiReply);
 
         res.json({
           reply: aiReply,
@@ -70,7 +66,7 @@ export function createChatRouter(llmService: LLMService): Router {
     try {
       const { sessionId } = req.params;
 
-      const conversation: Conversation | null = await getConversation(sessionId);
+      const conversation = await repo.getConversation(sessionId);
       if (!conversation) {
         return res.status(404).json({ error: 'Conversation not found' });
       }

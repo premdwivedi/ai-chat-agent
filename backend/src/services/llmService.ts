@@ -25,7 +25,7 @@ export class LLMService {
 
     this.genAI = new GoogleGenerativeAI(config.apiKey);
     this.model = this.genAI.getGenerativeModel({
-      model: config.model || 'gemini-1.5-pro', // Using 1.5-pro to avoid thinking token overhead
+      model: config.model || 'gemini-2.5-pro',
       generationConfig: {
         maxOutputTokens: config.maxTokens || 2048,
       },
@@ -40,26 +40,36 @@ export class LLMService {
     try {
       const contents = this.buildContents(userMessage, conversationHistory);
 
-      const result = await this.model.generateContent({ contents });
-      const response = await result.response;
-      const text = response.text();
+      // Use streaming for better handling of thinking tokens in gemini-2.5
+      let fullText = '';
+      const stream = await this.model.generateContentStream({ contents });
 
-      // Handle cases where the SDK returns no text (often safety blocks)
-      if (!text || text.trim().length === 0) {
+      for await (const chunk of stream.stream) {
+        const candidate = chunk.candidates?.[0];
+        if (candidate?.content?.parts) {
+          for (const part of candidate.content.parts) {
+            if (part.text) {
+              fullText += part.text;
+            }
+          }
+        }
+      }
+
+      if (!fullText || fullText.trim().length === 0) {
+        const response = await stream.response;
         const firstCandidate: any = response.candidates?.[0];
         const blockReason = response.promptFeedback?.blockReason || firstCandidate?.finishReason;
-        const safetyRatings = firstCandidate?.safetyRatings;
 
         console.warn('⚠️ Gemini returned empty text', {
           blockReason,
-          safetyRatings,
+          safetyRatings: firstCandidate?.safetyRatings,
           promptFeedback: response.promptFeedback,
         });
 
         return "I couldn't generate a response for that. Please rephrase your question about our store, products, or policies.";
       }
 
-      return text.trim();
+      return fullText.trim();
     } catch (error: any) {
       console.error('🔴 Gemini API Error:', {
         message: error.message,

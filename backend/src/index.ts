@@ -5,6 +5,7 @@ import dotenv from 'dotenv';
 import { LLMService } from './services/llmService';
 import { createChatRouter } from './routes/chat';
 import { errorHandler, notFoundHandler } from './middleware/validation';
+import { runMigrations } from './db/migrate';
 
 dotenv.config();
 
@@ -46,6 +47,12 @@ app.listen(PORT, '0.0.0.0', () => {
     if (!GEMINI_API_KEY) {
       console.error('❌ GEMINI_API_KEY is missing');
       return;
+    }
+
+    // Run SQLite migrations in development
+    if (process.env.NODE_ENV !== 'production') {
+      console.log('▶ Running SQLite migrations...');
+      await runMigrations();
     }
 
     console.log('▶ Initializing Gemini LLM...');

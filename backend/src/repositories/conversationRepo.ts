@@ -1,17 +1,9 @@
 import { firestore } from '../db/firestore';
 import { Timestamp, FieldValue } from '@google-cloud/firestore';
+import { Conversation, ConversationMessage } from './types';
 
-export interface ConversationMessage {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
-export interface Conversation {
-  id: string;
-  messages: ConversationMessage[];
-  createdAt: Timestamp;
-  updatedAt: Timestamp;
-}
+// Re-export for backward compatibility
+export type { Conversation, ConversationMessage };
 
 const collection = firestore.collection('conversations');
 
