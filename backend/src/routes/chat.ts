@@ -5,6 +5,7 @@ import {
   createConversation,
   getConversation,
   addMessage,
+  type Conversation,
 } from '../repositories/conversationRepo';
 
 export function createChatRouter(llmService: LLMService): Router {
@@ -37,7 +38,7 @@ export function createChatRouter(llmService: LLMService): Router {
 
         await addMessage(conversationId, 'user', messageToProcess);
 
-        const conversation = await getConversation(conversationId);
+        const conversation: Conversation | null = await getConversation(conversationId);
         const history = conversation?.messages || [];
 
         const aiReply = await llmService.generateReply(messageToProcess, history);
@@ -63,14 +64,14 @@ export function createChatRouter(llmService: LLMService): Router {
     try {
       const { sessionId } = req.params;
 
-      const conversation = await getConversation(sessionId);
+      const conversation: Conversation | null = await getConversation(sessionId);
       if (!conversation) {
         return res.status(404).json({ error: 'Conversation not found' });
       }
 
       res.json({
         sessionId,
-        messages: conversation.messages.map((msg: any) => ({
+        messages: conversation.messages.map((msg) => ({
           sender: msg.role,
           text: msg.content,
           timestamp: conversation.updatedAt,
