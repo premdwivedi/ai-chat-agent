@@ -1,11 +1,15 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { Message } from '../db/repositories';
 import { STORE_FAQ } from '../config/faq';
 
 export interface LLMConfig {
   apiKey: string;
   model?: string;
   maxTokens?: number;
+}
+
+export interface ChatMessage {
+  text: string;
+  sender: string;
 }
 
 export class LLMService {
@@ -28,7 +32,7 @@ export class LLMService {
 
   async generateReply(
     userMessage: string,
-    conversationHistory: Message[]
+    conversationHistory: ChatMessage[]
   ): Promise<string> {
     try {
       const systemPrompt = this.buildSystemPrompt();
@@ -82,7 +86,7 @@ ${STORE_FAQ}
 Previous conversation:`;
   }
 
-  private buildHistoryContext(history: Message[]): string {
+  private buildHistoryContext(history: ChatMessage[]): string {
     const recentHistory = history.slice(-this.maxHistoryMessages);
     
     if (recentHistory.length === 0) {
@@ -91,7 +95,7 @@ Previous conversation:`;
 
     return recentHistory
       .map((msg) => {
-        const label = msg.sender === 'user' ? 'Customer' : 'Support Agent';
+        const label = msg.sender === 'user' || msg.sender === 'customer' ? 'Customer' : 'Support Agent';
         return `${label}: ${msg.text}`;
       })
       .join('\n');
