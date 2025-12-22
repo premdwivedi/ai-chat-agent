@@ -25,12 +25,12 @@ export class LLMService {
 
     this.genAI = new GoogleGenerativeAI(config.apiKey);
     this.model = this.genAI.getGenerativeModel({
-      model: config.model || 'gemini-2.5-pro',
+      model: config.model || 'gemini-1.5-pro', // Using 1.5-pro to avoid thinking token overhead
       generationConfig: {
-        maxOutputTokens: config.maxTokens || 500,
+        maxOutputTokens: config.maxTokens || 2048,
       },
     });
-    this.maxTokens = config.maxTokens || 500;
+    this.maxTokens = config.maxTokens || 2048;
   }
 
   async generateReply(
@@ -44,8 +44,19 @@ export class LLMService {
       const response = await result.response;
       const text = response.text();
 
+      // Handle cases where the SDK returns no text (often safety blocks)
       if (!text || text.trim().length === 0) {
-        throw new Error('Empty response from LLM');
+        const firstCandidate: any = response.candidates?.[0];
+        const blockReason = response.promptFeedback?.blockReason || firstCandidate?.finishReason;
+        const safetyRatings = firstCandidate?.safetyRatings;
+
+        console.warn('⚠️ Gemini returned empty text', {
+          blockReason,
+          safetyRatings,
+          promptFeedback: response.promptFeedback,
+        });
+
+        return "I couldn't generate a response for that. Please rephrase your question about our store, products, or policies.";
       }
 
       return text.trim();
