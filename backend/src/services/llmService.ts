@@ -50,6 +50,12 @@ export class LLMService {
 
       return text.trim();
     } catch (error: any) {
+      console.error('🔴 Gemini API Error:', {
+        message: error.message,
+        code: error.code,
+        status: error.status,
+        fullError: error.toString(),
+      });
       
       if (error.message?.includes('API key')) {
         throw new Error('Invalid or missing API key. Please check your Gemini API configuration.');
@@ -61,7 +67,7 @@ export class LLMService {
         return "I apologize, but I can't respond to that message. Please rephrase your question about our store, products, or policies.";
       }
       
-      throw new Error('Unable to generate response. Please try again later.');
+      throw new Error(`Unable to generate response: ${error.message || 'Unknown error'}`);
     }
   }
 
