@@ -58,6 +58,7 @@ export function createChatRouter(llmService: LLMService): Router {
           }),
         });
       } catch (error: any) {
+        console.error('❌ Chat error:', error);
         res.status(500).json({
           error: error.message || 'Failed to process message',
         });
@@ -83,6 +84,7 @@ export function createChatRouter(llmService: LLMService): Router {
         })),
       });
     } catch (error: any) {
+      console.error('❌ History error:', error);
       res.status(500).json({
         error: 'Failed to retrieve conversation history',
       });
